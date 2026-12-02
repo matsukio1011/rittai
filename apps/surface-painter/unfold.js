@@ -16,6 +16,22 @@ const facing=align(root.n,[0,0,1]),edge=shared(cap,root),along=rotate(unit(sub(e
 const raw=t=>{const fn=new Map([[root.id,v=>v]]);for(const h of hinges){const parent=fn.get(h.parent.id);fn.set(h.child.id,v=>parent(plus(h.point,rotate(sub(v,h.point),h.axis,h.angle*t))));}return source.map(f=>{const v=f.v.map(p=>rotate(rotate(fn.get(f.id)(p),facing.axis,facing.angle*t),[0,0,1],turn*t));return {...f,v,n:normal(f,v)};});};
 const end=bounds(raw(1).flatMap(f=>f.v)),center=end.lo.map((v,k)=>(v+end.hi[k])/2);return t=>raw(t).map(f=>({...f,v:f.v.map(v=>sub(v,mul(center,t)))}));
 }
+function pyramid(source){const root=source.find(f=>f.id===0),sides=source.filter(f=>f.id>=1);
+const hinges=sides.map(child=>{const edge=shared(child,root);if(!edge)throw Error('Missing pyramid hinge');const axis=unit(sub(edge[1],edge[0])),angle=Math.atan2(dot(axis,cross(child.n,root.n)),dot(child.n,root.n));return {child,point:edge[0],axis,angle};});
+const facing=align(root.n,[0,0,1]),edge=shared(sides[0],root),along=rotate(unit(sub(edge[1],edge[0])),facing.axis,facing.angle),turn=-Math.atan2(along[1],along[0]);
+const raw=t=>{const fn=new Map([[root.id,v=>v]]);for(const h of hinges)fn.set(h.child.id,v=>plus(h.point,rotate(sub(v,h.point),h.axis,h.angle*t)));return source.map(f=>{const v=f.v.map(p=>rotate(rotate(fn.get(f.id)(p),facing.axis,facing.angle*t),[0,0,1],turn*t));return {...f,v,n:normal(f,v)};});};
+const end=bounds(raw(1).flatMap(f=>f.v)),center=end.lo.map((v,k)=>(v+end.hi[k])/2);return t=>raw(t).map(f=>({...f,v:f.v.map(v=>sub(v,mul(center,t)))}));
+}
+function cylinder(source){const top=source.find(f=>f.id===0),bot=source.find(f=>f.id===1),r=Math.hypot(top.v[0][0],top.v[0][2]),yTop=top.v[0][1],yBot=bot.v[0][1],pTop=[-r,yTop,0],pBot=[-r,yBot,0],facing=align([-1,0,0],[0,0,1]);
+const deform=(id,p,t)=>{if(id===0)return plus(pTop,rotate(sub(p,pTop),[0,0,1],Math.PI/2*t));if(id===1)return plus(pBot,rotate(sub(p,pBot),[0,0,1],-Math.PI/2*t));let theta=Math.atan2(p[2],p[0]);if(theta<0)theta+=Math.PI*2;const u=theta-Math.PI,k=1-t;return [k<1e-7?-r:-(r+r*(Math.cos(k*u)-1)/k),p[1],k<1e-7?-r*u:-r*Math.sin(k*u)/k];};
+const raw=t=>source.map(f=>{const v=f.v.map(p=>rotate(deform(f.id,p,t),facing.axis,facing.angle*t));return {...f,v,n:normal(f,v)};});
+const end=bounds(raw(1).flatMap(f=>f.v)),center=end.lo.map((v,k)=>(v+end.hi[k])/2);return t=>raw(t).map(f=>({...f,v:f.v.map(v=>sub(v,mul(center,t)))}));
+}
+function coneNet(source){const base=source.find(f=>f.id===1),side=source.find(f=>f.id===0),apex=side.v[2],yBase=base.v[0][1],r=Math.hypot(base.v[0][0]-apex[0],base.v[0][2]-apex[2]),h=apex[1]-yBase,l=Math.hypot(h,r),beta=Math.asin(r/l),pMid0=[apex[0]-r,yBase,apex[2]],facing=align([0,1,0],[0,0,1]);
+const deform=(id,p,t)=>{const b=beta+(Math.PI/2-beta)*t;if(id===1){const pMid=[apex[0]-l*Math.sin(b),apex[1]-l*Math.cos(b),apex[2]];return plus(pMid,rotate(sub(p,pMid0),[0,0,1],-Math.PI*t));}const rho=Math.hypot(...sub(p,apex));if(rho<1e-9)return [...apex];let theta=Math.atan2(p[2]-apex[2],p[0]-apex[0]);if(theta<0)theta+=Math.PI*2;const a=(theta-Math.PI)*Math.sin(beta)/Math.sin(b);return [apex[0]-rho*Math.sin(b)*Math.cos(a),apex[1]-rho*Math.cos(b),apex[2]-rho*Math.sin(b)*Math.sin(a)];};
+const raw=t=>source.map(f=>{const v=f.v.map(p=>rotate(rotate(deform(f.id,p,t),facing.axis,facing.angle*t),[0,0,1],Math.PI/2*t));return {...f,v,n:normal(f,v)};});
+const end=bounds(raw(1).flatMap(f=>f.v)),center=end.lo.map((v,k)=>(v+end.hi[k])/2);return t=>raw(t).map(f=>({...f,v:f.v.map(v=>sub(v,mul(center,t)))}));
+}
 function pack(panels){const gap=.55,ordered=[...panels].sort((a,b)=>b.h-a.h),max=Math.max(...ordered.map(p=>p.w)),sum=ordered.reduce((s,p)=>s+p.w+gap,0);let best=null;
 for(let step=0;step<=24;step++){const limit=max+(sum-max)*step/24;let x=0,y=0,row=0,w=0;const positions=new Map();for(const p of ordered){if(x&&x+p.w>limit){x=0;y+=row+gap;row=0}positions.set(p.id,[x+p.w/2,y+p.h/2]);w=Math.max(w,x+p.w);row=Math.max(row,p.h);x+=p.w+gap}const h=y+row,fit=Math.max(w/1.8,h);if(!best||fit<best.fit)best={fit,w,h,positions};}
 return new Map([...best.positions].map(([id,[x,y]])=>[id,[x-best.w/2,y-best.h/2,0]]));}
@@ -34,6 +50,6 @@ const flat=faces.map(f=>f.v.map(p=>deform(p,1))),n=normal(faces[0],flat[0]),faci
 const targets=pack(panels);return t=>panels.flatMap(panel=>panel.faces.map(f=>{const delta=mul(sub(targets.get(panel.id),panel.center),t),v=f.v.map(p=>plus(panel.raw(p,t),delta));return {...f,v,n:normal(f,v)};}));
 }
 function cutEdges(mesh){const edges=new Map();for(const f of mesh){f.edges=[...f.edges];f.v.forEach((p,a)=>{const b=(a+1)%f.v.length,k=[key(p),key(f.v[b])].sort().join('|');if(!edges.has(k))edges.set(k,[]);edges.get(k).push({f,a,b});});}for(const refs of edges.values())if(refs.length===1){const {f,a,b}=refs[0];if(!f.edges.some(([u,v])=>u===a&&v===b||u===b&&v===a))f.edges.push([a,b]);}return mesh;}
-function prepare(index,polys){const source=polys.map(f=>({...f,v:f.v.map(p=>[...p]),n:[...f.n],edges:f.edges.map(e=>[...e])})),develop=[0,3,4,5].includes(index)?prism(source):pieces(source);return t=>t?cutEdges(develop(t)):develop(0);}
+function prepare(index,polys){const source=polys.map(f=>({...f,v:f.v.map(p=>[...p]),n:[...f.n],edges:f.edges.map(e=>[...e])})),mode=index<3?(index===0?'prism':'pieces'):window.SurfaceShapes.unfoldTypes[index-3],develop=mode==='prism'?prism(source):mode==='pyramid'?pyramid(source):mode==='cylinder'?cylinder(source):mode==='cone'?coneNet(source):pieces(source);return t=>t?cutEdges(develop(t)):develop(0);}
 return {prepare};
 })();

@@ -1,9 +1,12 @@
 /* Additional solids from the second worksheet. Geometry is authored without dimension labels. */
 window.SurfaceShapes=(()=>{
 const N=96,TAU=Math.PI*2,E4=[[0,1],[1,2],[2,3],[3,0]];
-const titles=['L字の柱','中央が高い立体','溝のある立体','重ねた円柱②','丸い穴の円柱','四角い穴の円柱','円すいと円柱②','2つの円すい','円すいのくぼみ'];
-const labels=['上段（1）','上段（2）','上段（3）','3-3（1）','3-3（2）','3-3（3）','3-3（4）','3-3（5）','3-3（6）'];
-const splittable=[true,true,true,true,false,false,true,true,false];
+const titles=['L字の柱','中央が高い立体','溝のある立体','重ねた円柱②','丸い穴の円柱','四角い穴の円柱','円すいと円柱②','2つの円すい','円すいのくぼみ','直方体','三角柱','円柱','台形柱','横の三角柱','横の台形柱','正四角錐','円すい'];
+const labels=['上段（1）','上段（2）','上段（3）','3-3（1）','3-3（2）','3-3（3）','3-3（4）','3-3（5）','3-3（6）','1-1（1）','1-1（2）','1-1（3）','角柱（3）','角柱（4）','角柱（6）','角錐（1）','円錐（3）'];
+const glyphs=['⌞','⊥','⊔','◎','◉','▣','△','◇','▽','□','⊿','○','▱','◁','▭','▲','△'];
+const splittable=[true,true,true,true,false,false,true,true,false,...Array(8).fill(false)];
+const hollow=[false,false,false,false,true,true,false,false,true,...Array(8).fill(false)];
+const unfoldTypes=['prism','prism','prism','pieces','pieces','pieces','pieces','pieces','pieces','prism','prism','cylinder','prism','prism','prism','pyramid','cone'];
 function build(which,split){let polys=[],areas=[],names=[];
 const add=(v,n,id,edges=E4)=>polys.push({v,n,id,edges});
 const pt=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
@@ -27,8 +30,16 @@ if(which===5){const r=1.6,h=4.8,a=.4;annulus(r,a,h/2,0,true,true);annulus(r,a,-h
 if(which===6){const r=1.5,lo=-2,join=-.2,hi=join+Math.sqrt(56)*.3,up=split?.85:0,down=split?-.4:0;cone(r,join+up,hi+up,0);side(r,lo+down,join+down,1);disk(r,lo+down,2,false);areas=[Math.PI*r*2.7,TAU*r*1.8,Math.PI*r*r];names=['円すいの側面','円柱の側面','底面'];if(split){disk(r,join+down,3,true);disk(r,join+up,4,false);}}
 if(which===7){const r=1.5,top=Math.sqrt(125)*.15,bottom=-Math.sqrt(300)*.15,up=split?.65:0,down=split?-.65:0;cone(r,up,top+up,0);cone(r,down,bottom+down,1);areas=[Math.PI*r*2.25,Math.PI*r*3];names=['上の円すいの側面','下の円すいの側面'];if(split){disk(r,up,2,false);disk(r,down,3,true);}}
 if(which===8){const r=2.25,h=3,depth=Math.sqrt(99)*.15;side(r,-h/2,h/2,0);disk(r,-h/2,1,false);cone(r,h/2,h/2-depth,2,true);areas=[TAU*r*h,Math.PI*r*r,Math.PI*r*2.7];names=['外側の曲面','底面','くぼみの内側の曲面'];}
+if(which===9){prism([[-6,-3.5],[6,-3.5],[6,3.5],[-6,3.5]],5,[]);}
+if(which===10){prism([[1.5,-2],[1.5,2],[-1.5,2]],5,[],true);}
+if(which===11){const r=6,h=8;disk(r,h/2,0,true);disk(r,-h/2,1,false);side(r,-h/2,h/2,2);areas=[Math.PI*r*r,Math.PI*r*r,TAU*r*h];names=['上面','底面','側面'];}
+if(which===12){prism([[-5,-6],[10,-6],[10,6],[-10,6]],16,[],true);}
+if(which===13){prism([[-2,-1.5],[2,-1.5],[-2,1.5]],10,[]);}
+if(which===14){prism([[-5.5,-1.5],[5.5,-1.5],[5.5,1.5],[-1.5,1.5]],4,[]);for(const f of polys){f.v=f.v.map(([x,y,z])=>[z,y,-x]);f.n=[f.n[2],f.n[1],-f.n[0]];}}
+if(which===15){const s=3,l=8,h=Math.sqrt(l*l-s*s),E3=[[0,1],[1,2],[2,0]],p0=[-s,0,-s],p1=[s,0,-s],p2=[s,0,s],p3=[-s,0,s];add([p0,p1,p2,p3],[0,-1,0],0,E4);add([p0,p1,[0,h,0]],[0,s/l,-h/l],1,E3);add([p1,p2,[0,h,0]],[h/l,s/l,0],2,E3);add([p2,p3,[0,h,0]],[0,s/l,h/l],3,E3);add([p3,p0,[0,h,0]],[-h/l,s/l,0],4,E3);areas=[36,24,24,24,24];names=['底面','側面1','側面2','側面3','側面4'];}
+if(which===16){const r=3,l=9,h=Math.sqrt(l*l-r*r);cone(r,-h/2,h/2,0);disk(r,-h/2,1,false);areas=[Math.PI*r*l,Math.PI*r*r];names=['側面','底面'];}
 const points=polys.flatMap(f=>f.v),min=[0,1,2].map(k=>Math.min(...points.map(p=>p[k]))),max=[0,1,2].map(k=>Math.max(...points.map(p=>p[k]))),center=min.map((a,k)=>(a+max[k])/2),radius=Math.max(...points.map(p=>Math.hypot(...p.map((a,k)=>a-center[k])))),scale=2.8/radius;for(const f of polys)f.v=f.v.map(p=>p.map((a,k)=>(a-center[k])*scale));
 return {polys,areas,names};
 }
-return {titles,labels,splittable,build};
+return {titles,labels,glyphs,splittable,hollow,unfoldTypes,build};
 })();
